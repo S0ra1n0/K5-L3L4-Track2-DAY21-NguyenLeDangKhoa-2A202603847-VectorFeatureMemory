@@ -1,0 +1,15 @@
+.venv*/
+.work/
+runs/
+.cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+.env.*
+data/*
+!data/SHA256SUMS
+!data/README.md
+.DS_Store
+*.zip
+results/*.index

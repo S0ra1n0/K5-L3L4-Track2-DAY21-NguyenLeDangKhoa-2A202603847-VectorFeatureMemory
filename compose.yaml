@@ -1,0 +1,43 @@
+# Lab 21 (tra cứu tương tự trong phê duyệt thẻ): image được pin để mọi nhóm đo trên cùng một stack.
+# Mỗi engine có cùng ngân sách: 4 lõi được ghim (cpuset) và 3 GB RAM. Dùng ghim lõi thay vì quota
+# `cpus:`, vì quota CFS làm container bị chặn đến hết mỗi chu kỳ 100 ms sau khi tiêu hết ngân sách,
+# và hiện ra thành các gai p99 ~40 ms. Load generator chạy trên host, tranh các lõi còn lại: ghi điều
+# đó vào phần giới hạn của báo cáo. Máy dưới 8 lõi: xem README mục 4.
+name: d21lab
+services:
+  pg:
+    # PostgreSQL 18 + pgvector (HNSW, halfvec) + VectorChord 1.1.1 (vchordrq: IVF + RaBitQ)
+    image: tensorchord/vchord-postgres:pg18-v1.1.1
+    container_name: d21lab-pg
+    shm_size: 2gb              # parallel index build uses dynamic shared memory; 64 MB default fails
+    cpuset: "0-3"
+    mem_limit: 3g
+    environment: {POSTGRES_PASSWORD: lab, POSTGRES_DB: lab}
+    ports: ["127.0.0.1:55433:5432"]   # host-only: lab DBs have no real auth
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vchord,vector
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - max_parallel_maintenance_workers=3
+      - -c
+      - max_connections=200
+      - -c
+      - jit=off
+    volumes: [pgdata:/var/lib/postgresql]
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: d21lab-qdrant
+    cpuset: "4-7"
+    mem_limit: 3g
+    ports: ["127.0.0.1:56334:6333", "127.0.0.1:56335:6334"]   # REST, gRPC; host-only
+    volumes: [qdata:/qdrant/storage]
+volumes:
+  pgdata: {}
+  qdata: {}

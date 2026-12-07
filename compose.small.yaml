@@ -1,0 +1,24 @@
+# Ghi đè cho máy 4–7 lõi: mỗi engine 2 lõi, giữ nguyên RAM. Dùng cùng compose.yaml:
+#   docker compose -f compose.yaml -f compose.small.yaml up -d
+# Số đo khi đó không so được với máy 8 lõi trở lên; ghi số lõi vào báo cáo.
+services:
+  pg:
+    cpuset: "0-1"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=vchord,vector
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - max_parallel_maintenance_workers=1
+      - -c
+      - max_connections=200
+      - -c
+      - jit=off
+  qdrant:
+    cpuset: "2-3"
